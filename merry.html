@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="OSAMA_OS — New Year 2027 Engineering Greeting">
+  <title>OSAMA_OS v2027.0</title>
+
+  <script>
+    /* Early diagnostics, including failures before React mounts. */
+    (function () {
+      window.OSDiagnostics = { errors: [], report: function (message) {
+        this.errors.push(String(message));
+        var banner = document.getElementById('error-banner');
+        if (banner) {
+          banner.hidden = false;
+          var output = document.getElementById('error-message');
+          if (output) output.textContent = String(message);
+        }
+      }};
+      window.addEventListener('error', function (event) {
+        if (event.target && event.target !== window) {
+          window.OSDiagnostics.report('Resource unavailable: ' +
+            (event.target.src || event.target.href || 'unknown resource'));
+        } else {
+          window.OSDiagnostics.report(event.message || 'Unexpected error');
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function (event) {
+        window.OSDiagnostics.report(
+          event.reason && event.reason.message
+            ? event.reason.message
+            : event.reason || 'Unhandled promise rejection'
+        );
+      });
+    }());
+  </script>
+
+  <!-- Pinned CDN dependencies; no local assets or build pipeline. -->
+  <script defer crossorigin="anonymous"
+    src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script defer crossorigin="anonymous"
+    src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script defer crossorigin="anonymous"
+    src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.9/babel.min.js"></script>
+  <script defer crossorigin="anonymous"
+    src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Tailwind Play CDN: convenient for this standalone app; not the
+       recommended deployment mechanism for large production websites. -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, .78);
+      --line: rgba(148, 163, 184, .17);
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --gold: #fbbf24;
+      --muted: #94a3b8;
+      --text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(34, 211, 238, .032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, .032) 1px, transparent 1px),
+        radial-gradient(ellipse at 50% 30%, #102139 0%, #070b14 65%);
+      background-size: 32px 32px, 32px 32px, auto;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: .14;
+      background: repeating-linear-gradient(
+        0deg, transparent 0, transparent 3px,
+        rgba(255,255,255,.025) 4px
+      );
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible, input:focus-visible,
+    textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    [hidden] { display: none !important; }
+
+    #error-banner {
+      position: fixed;
+      inset: 12px 12px auto;
+      z-index: 1000;
+      padding: 14px;
+      border: 1px solid #fb7185;
+      border-radius: 12px;
+      color: #ffe4e6;
+      background: #4c0519;
+      box-shadow: 0 8px 40px #0009;
+    }
+
+    #boot {
+      min-height: 100vh;
+      display: grid;
+      place-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .shell {
+      position: relative;
+      isolation: isolate;
+      max-width: 1440px;
+      min-height: 100vh;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .particle-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 60px #0004, inset 0 1px #ffffff08;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 14px var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      50% { opacity: .45; }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--text);
+      background: #ffffff06;
+      transition: background .2s, border-color .2s, transform .2s;
+    }
+
+    .btn:hover {
+      background: #22d3ee12;
+      border-color: #22d3ee66;
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      color: #041016;
+      background: linear-gradient(135deg, #67e8f9, #22d3ee);
+      border-color: #67e8f9;
+      font-weight: 750;
+      box-shadow: 0 0 25px #22d3ee33;
+    }
+
+    .btn.primary:hover { background: #a5f3fc; }
+
+    .btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, .82fr);
+      gap: 20px;
+      align-items: start;
+      margin-top: 20px;
+    }
+
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .digit {
+      display: block;
+      font-size: clamp(24px, 5vw, 55px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #cffafe;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 24px #22d3ee55;
+    }
+
+    .tree-wrap {
+      position: relative;
+      min-height: 400px;
+      overflow: hidden;
+      border-radius: 16px;
+      background:
+        radial-gradient(ellipse at 50% 60%, #064e3b50, transparent 65%),
+        linear-gradient(180deg, #02061740, #020617a0);
+    }
+
+    .tree-wrap svg { display: block; width: 100%; height: auto; }
+
+    .ornament {
+      cursor: pointer;
+      transition: filter .2s;
+    }
+
+    .ornament:hover { filter: brightness(1.7); }
+
+    .wish-chip {
+      border: 1px solid #22d3ee40;
+      background: #082f49b0;
+      border-radius: 999px;
+      padding: 6px 12px;
+      color: #a5f3fc;
+      font-size: 12px;
+    }
+
+    .input {
+      width: 100%;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: #020617a0;
+      color: white;
+      padding: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: #020617c9;
+      backdrop-filter: blur(9px);
+    }
+
+    .modal {
+      width: min(100%, 560px);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 22px;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 80;
+      bottom: 24px;
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 14px 20px;
+      border: 1px solid #34d39970;
+      border-radius: 14px;
+      background: #052e25;
+      color: #d1fae5;
+      box-shadow: 0 12px 40px #0008;
+    }
+
+    .rtl-safe { unicode-bidi: plaintext; }
+
+    @media (max-width: 850px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .shell { padding: 14px; }
+    }
+
+    @media (max-width: 460px) {
+      .count-grid { gap: 5px; }
+      .tree-wrap { min-height: 0; }
+      .btn { padding: 8px 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="error-banner" role="alert" hidden>
+    <strong>OSAMA_OS // DIAGNOSTIC</strong>
+    <div id="error-message"></div>
+    <button onclick="this.parentElement.hidden=true">Dismiss</button>
+    <button onclick="location.reload()">Reload</button>
+  </div>
+
+  <div id="root">
+    <div id="boot">
+      <div>
+        <div class="mono" style="color:#67e8f9;font-size:28px">
+          OSAMA_OS v2027.0
+        </div>
+        <p>Initializing telemetry interface…</p>
+        <p>If this screen persists, check your internet connection and enable JavaScript.</p>
+        <button onclick="location.reload()">Retry boot</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    OSAMA_OS requires JavaScript to run. Please enable JavaScript and reload.
+  </noscript>
+
+  <script type="text/babel" data-presets="env,react">
+    const {
+      useState, useEffect, useRef, useCallback, useMemo
+    } = React;
+
+    const TARGET = new Date(2027, 0, 1, 0, 0, 0).getTime();
+
+    const I18N = {
+      en: {
+        launchStatus: "SYSTEM LAUNCH // 2027 EDITION",
+        online: "SYSTEM ONLINE",
+        title: "Happy New Year",
+        subtitle: "Engineering a brighter tomorrow, one innovation at a time.",
+        countdown: "MISSION COUNTDOWN",
+        days: "DAYS", hours: "HOURS", minutes: "MIN", seconds: "SEC",
+        simulate: "Simulate Launch / Fireworks",
+        launched: "2027 // LAUNCH SUCCESSFUL",
+        tree: "INTERACTIVE TELEMETRY TREE",
+        treeHint: "Click an ornament to inspect it, or click the tree to add one.",
+        lights: "Lighting", reset: "Reset Ornaments",
+        snow: "SNOW", emerald: "EMERALD", party: "PARTY", off: "OFF",
+        personalize: "Personalize", export: "Export PNG",
+        mute: "Mute", unmute: "Unmute",
+        high: "HIGH", low: "LOW", pause: "PAUSE",
+        particles: "PARTICLE ENGINE",
+        greetingTo: "To", greetingFrom: "From",
+        defaultTo: "Future Engineer",
+        defaultFrom: "OSAMA",
+        wish: "May 2027 bring you resilient designs, stable systems, and limitless innovation.",
+        wishes: [
+          "Stable systems. Boundless possibilities.",
+          "Calibrate your dreams. Amplify your potential.",
+          "May every setback become a feedback loop.",
+          "Build boldly. Iterate fearlessly.",
+          "High precision. Higher ambitions."
+        ],
+        telemetry: "LIVE SYSTEM TELEMETRY",
+        ornamentCount: "Ornaments", engine: "Engine", clock: "Local clock",
+        inspect: "Ornament inspection",
+        remove: "Remove", close: "Close", note: "Wish note",
+        add: "Add ornament", addHint: "Enter a wish for this ornament",
+        recipient: "Recipient", sender: "Sender", message: "Engineering wish",
+        preview: "LIVE PREVIEW", copy: "Copy Shareable Link",
+        save: "Apply", cancel: "Cancel",
+        copied: "Shareable link copied!",
+        copyFail: "Clipboard unavailable. The link is ready to copy below.",
+        exported: "PNG card exported!",
+        audioFail: "Audio is unavailable in this browser.",
+        resetDone: "Ornaments reset.",
+        modeHigh: "High performance", modeLow: "Low performance",
+        modePause: "Paused",
+        footer: "DESIGNED FOR THE FUTURE // 2027",
+        yearReady: "THE FUTURE IS NOW",
+        cardLabel: "NEW YEAR ENGINEERING GREETING"
+      },
+      ar: {
+        launchStatus: "إطلاق النظام // إصدار 2027",
+        online: "النظام متصل",
+        title: "سنة جديدة سعيدة",
+        subtitle: "نهندس غداً أكثر إشراقاً، ابتكاراً بعد ابتكار.",
+        countdown: "العد التنازلي للمهمة",
+        days: "أيام", hours: "ساعات", minutes: "دقائق", seconds: "ثوانٍ",
+        simulate: "محاكاة الإطلاق / الألعاب النارية",
+        launched: "2027 // نجح الإطلاق",
+        tree: "شجرة القياس التفاعلية",
+        treeHint: "اضغط على زينة لفحصها، أو على الشجرة لإضافة زينة.",
+        lights: "الإضاءة", reset: "إعادة ضبط الزينة",
+        snow: "ثلجية", emerald: "زمردية", party: "احتفالية", off: "إيقاف",
+        personalize: "تخصيص", export: "تصدير PNG",
+        mute: "كتم الصوت", unmute: "تشغيل الصوت",
+        high: "عالٍ", low: "منخفض", pause: "إيقاف مؤقت",
+        particles: "محرك الجسيمات",
+        greetingTo: "إلى", greetingFrom: "من",
+        defaultTo: "مهندس المستقبل",
+        defaultFrom: "أسامة",
+        wish: "أتمنى لك في 2027 تصاميم متينة، وأنظمة مستقرة، وابتكاراً بلا حدود.",
+        wishes: [
+          "أنظمة مستقرة، وإمكانات بلا حدود.",
+          "عاير أحلامك وضاعف قدراتك.",
+          "ليكن كل تحدٍ حلقة للتطوير.",
+          "ابنِ بجرأة وطوّر بلا خوف.",
+          "دقة عالية وطموح أعلى."
+        ],
+        telemetry: "قياسات النظام الحية",
+        ornamentCount: "الزينة", engine: "المحرك", clock: "التوقيت المحلي",
+        inspect: "فحص الزينة",
+        remove: "إزالة", close: "إغلاق", note: "ملاحظة الأمنية",
+        add: "إضافة زينة", addHint: "اكتب أمنية لهذه الزينة",
+        recipient: "المستلم", sender: "المرسل", message: "الأمنية الهندسية",
+        preview: "معاينة مباشرة", copy: "نسخ رابط المشاركة",
+        save: "تطبيق", cancel: "إلغاء",
+        copied: "تم نسخ رابط المشاركة!",
+        copyFail: "الحافظة غير متاحة. الرابط جاهز للنسخ أدناه.",
+        exported: "تم تصدير بطاقة PNG!",
+        audioFail: "الصوت غير متاح في هذا المتصفح.",
+        resetDone: "تمت إعادة ضبط الزينة.",
+        modeHigh: "أداء عالٍ", modeLow: "أداء منخفض",
+        modePause: "متوقف مؤقتاً",
+        footer: "مصمم للمستقبل // 2027",
+        yearReady: "المستقبل يبدأ الآن",
+        cardLabel: "تهنئة هندسية بالعام الجديد"
+      }
+    };
+
+    const COLORS = ["#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#a78bfa"];
+
+    const INITIAL_ORNAMENTS = [
+      { id: 1, x: 200, y: 120, color: "#fbbf24", note: "" },
+      { id: 2, x: 164, y: 177, color: "#22d3ee", note: "" },
+      { id: 3, x: 230, y: 193, color: "#f472b6", note: "" },
+      { id: 4, x: 143, y: 247, color: "#34d399", note: "" },
+      { id: 5, x: 202, y: 252, color: "#fbbf24", note: "" },
+      { id: 6, x: 264, y: 265, color: "#a78bfa", note: "" },
+      { id: 7, x: 110, y: 324, color: "#f472b6", note: "" },
+      { id: 8, x: 181, y: 343, color: "#22d3ee", note: "" },
+      { id: 9, x: 251, y: 337, color: "#34d399", note: "" },
+      { id: 10, x: 291, y: 375, color: "#fbbf24", note: "" }
+    ];
+
+    function readStorage(key, fallback) {
+      try {
+        const value = localStorage.getItem("osama2027." + key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function useStoredState(key, initial) {
+      const [value, setValue] = useState(() => readStorage(key, initial));
+      useEffect(() => {
+        try {
+          localStorage.setItem("osama2027." + key, JSON.stringify(value));
+        } catch (_) {
+          /* The app remains usable when storage is disabled. */
+        }
+      }, [key, value]);
+      return [value, setValue];
+    }
+
+    function readGreeting() {
+      const p = new URLSearchParams(location.search);
+      const clean = (key, max) => (p.get(key) || "").slice(0, max);
+      return {
+        to: clean("to", 80),
+        from: clean("from", 80),
+        msg: clean("msg", 500)
+      };
+    }
+
+    function countdown(now) {
+      const total = Math.max(0, TARGET - now);
+      return {
+        days: Math.floor(total / 86400000),
+        hours: Math.floor(total / 3600000) % 24,
+        minutes: Math.floor(total / 60000) % 60,
+        seconds: Math.floor(total / 1000) % 60,
+        complete: total === 0
+      };
+    }
+
+    function Icon({ name, size = 18 }) {
+      const ref = useRef(null);
+
+      useEffect(() => {
+        const node = ref.current;
+        if (!node) return;
+
+        if (!window.lucide || !window.lucide.icons) {
+          node.textContent = "•";
+          return;
+        }
+
+        try {
+          const key = name.split("-")
+            .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+            .join("");
+          const definition = window.lucide.icons[key];
+          if (!definition) {
+            node.textContent = "•";
+            return;
+          }
+
+          const svg = document.createElementNS(
+            "http://www.w3.org/2000/svg", "svg"
+          );
+          svg.setAttribute("width", size);
+          svg.setAttribute("height", size);
+          svg.setAttribute("viewBox", "0 0 24 24");
+          svg.setAttribute("fill", "none");
+          svg.setAttribute("stroke", "currentColor");
+          svg.setAttribute("stroke-width", "1.8");
+          svg.setAttribute("stroke-linecap", "round");
+          svg.setAttribute("stroke-linejoin", "round");
+          svg.setAttribute("aria-hidden", "true");
+
+          const children = definition[2] || definition;
+          if (!Array.isArray(children)) {
+            node.textContent = "•";
+            return;
+          }
+
+          children.forEach(item => {
+            if (!Array.isArray(item)) return;
+            const child = document.createElementNS(
+              "http://www.w3.org/2000/svg", item[0]
+            );
+            Object.entries(item[1] || {}).forEach(([k, v]) => {
+              if (k !== "key") child.setAttribute(k, v);
+            });
+            svg.appendChild(child);
+          });
+
+          node.replaceChildren(svg);
+        } catch (_) {
+          node.textContent = "•";
+        }
+      }, [name, size]);
+
+      return <span ref={ref} aria-hidden="true" style={{
+        display: "inline-flex", alignItems: "center",
+        justifyContent: "center", minWidth: size
+      }}/>;
+    }
+
+    class ErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { error: null };
+      }
+
+      static getDerivedStateFromError(error) {
+        return { error };
+      }
+
+      componentDidCatch(error, info) {
+        console.error(error, info);
+        window.OSDiagnostics.report(error.message);
+      }
+
+      render() {
+        if (this.state.error) {
+          return (
+            <main className="shell">
+              <section className="glass" style={{padding: 30}}>
+                <h1>OSAMA_OS // RECOVERY MODE</h1>
+                <p>The interface encountered an unexpected error.</p>
+                <pre style={{whiteSpace: "pre-wrap", color: "#fda4af"}}>
+                  {String(this.state.error.message)}
+                </pre>
+                <button className="btn primary" onClick={() => location.reload()}>
+                  Restart system
+                </button>
+              </section>
+            </main>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    function useAudio(muted, notify, audioError) {
+      const contextRef = useRef(null);
+      const activeRef = useRef(new Set());
+
+      useEffect(() => () => {
+        activeRef.current.forEach(osc => {
+          try { osc.stop(); } catch (_) {}
+        });
+        if (contextRef.current) {
+          contextRef.current.close().catch(() => {});
+        }
+      }, []);
+
+      return useCallback((kind = "chime") => {
+        if (muted) return;
+
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) {
+            notify(audioError);
+            return;
+          }
+
+          const ctx = contextRef.current ||
+            (contextRef.current = new AudioContext());
+
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+
+          const frequencies = kind === "launch"
+            ? [261.63, 329.63, 392, 523.25, 659.25, 783.99]
+            : [523.25, 659.25, 783.99];
+
+          const start = ctx.currentTime + .025;
+
+          frequencies.forEach((frequency, index) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const t = start + index * .12;
+            const duration = kind === "launch" ? .75 : .45;
+
+            osc.type = "sine";
+            osc.frequency.value = frequency;
+
+            gain.gain.setValueAtTime(.0001, t);
+            gain.gain.exponentialRampToValueAtTime(.13, t + .025);
+            gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            activeRef.current.add(osc);
+            osc.onended = () => {
+              activeRef.current.delete(osc);
+              osc.disconnect();
+              gain.disconnect();
+            };
+
+            osc.start(t);
+            osc.stop(t + duration + .03);
+          });
+        } catch (error) {
+          console.warn(error);
+          notify(audioError);
+        }
+      }, [muted, notify, audioError]);
+    }
+
+    function ParticleEngine({ mode, engineRef }) {
+      const canvasRef = useRef(null);
+      const modeRef = useRef(mode);
+
+      useEffect(() => {
+        modeRef.current = mode;
+      }, [mode]);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let frame = 0;
+        let previous = 0;
+        let ambient = [];
+        let sparks = [];
+        let queued = [];
+
+        const rand = (a, b) => a + Math.random() * (b - a);
+
+        function resize() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ambient = [];
+        }
+
+        function makeSnow(initial = false) {
+          return {
+            x: rand(0, width),
+            y: initial ? rand(0, height) : -10,
+            r: rand(.5, 2.3),
+            speed: rand(15, 55),
+            drift: rand(-12, 12),
+            phase: rand(0, Math.PI * 2)
+          };
+        }
+
+        function burst(x, y, color, count) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.PI * 2 * i / count + rand(-.09, .09);
+            const velocity = rand(80, 320);
+            sparks.push({
+              x, y,
+              vx: Math.cos(angle) * velocity,
+              vy: Math.sin(angle) * velocity,
+              life: 1,
+              decay: rand(.45, .85),
+              color,
+              size: rand(1.2, 3.2)
+            });
+          }
+          if (sparks.length > 700) {
+            sparks.splice(0, sparks.length - 700);
+          }
+        }
+
+        const api = {
+          launch() {
+            if (modeRef.current === "pause") return;
+            const count = modeRef.current === "low" ? 30 : 85;
+            queued.push(
+              { x: width * .25, y: height * .32, c: COLORS[0], delay: 0, count },
+              { x: width * .75, y: height * .30, c: COLORS[3], delay: 160, count },
+              { x: width * .50, y: height * .18, c: COLORS[2], delay: 320, count },
+              { x: width * .35, y: height * .55, c: COLORS[1], delay: 460, count },
+              { x: width * .65, y: height * .50, c: COLORS[4], delay: 600, count }
+            );
+          },
+          burst(x, y) {
+            if (modeRef.current === "pause") return;
+            burst(x, y, COLORS[Math.floor(Math.random() * COLORS.length)],
+              modeRef.current === "low" ? 22 : 55);
+          }
+        };
+
+        engineRef.current = api;
+
+        function tick(time) {
+          frame = requestAnimationFrame(tick);
+          const dt = previous ? Math.min((time - previous) / 1000, .05) : 0;
+          previous = time;
+          ctx.clearRect(0, 0, width, height);
+
+          if (modeRef.current === "pause") {
+            queued = [];
+            sparks = [];
+            return;
+          }
+
+          const low = modeRef.current === "low";
+          const snowCount = low ? 32 : 100;
+
+          while (ambient.length < snowCount) {
+            ambient.push(makeSnow(true));
+          }
+          if (ambient.length > snowCount) ambient.length = snowCount;
+
+          ctx.fillStyle = "#b9e8ff";
+          ambient.forEach(p => {
+            p.y += p.speed * dt;
+            p.x += (p.drift + Math.sin(time / 900 + p.phase) * 8) * dt;
+            if (p.y > height + 10) Object.assign(p, makeSnow());
+            if (p.x < -10) p.x = width + 10;
+            if (p.x > width + 10) p.x = -10;
+            ctx.globalAlpha = .25 + p.r / 5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+
+          queued = queued.filter(q => {
+            q.delay -= dt * 1000;
+            if (q.delay <= 0) {
+              burst(q.x, q.y, q.c, q.count);
+              return false;
+            }
+            return true;
+          });
+
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          sparks = sparks.filter(p => {
+            p.life -= p.decay * dt;
+            if (p.life <= 0) return false;
+            p.vy += 90 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            return true;
+          });
+          ctx.restore();
+        }
+
+        resize();
+        window.addEventListener("resize", resize);
+        frame = requestAnimationFrame(tick);
+
+        return () => {
+          cancelAnimationFrame(frame);
+          window.removeEventListener("resize", resize);
+          if (engineRef.current === api) engineRef.current = null;
+        };
+      }, [engineRef]);
+
+      return <canvas ref={canvasRef} className="particle-layer" aria-hidden="true"/>;
+    }
+
+    function treeBounds(y) {
+      const t = Math.max(0, Math.min(1, (y - 90) / 330));
+      const half = 35 + 145 * t;
+      return [200 - half, 200 + half];
+    }
+
+    function Tree({ ornaments, lighting, onSelect, onAdd, selectedId, t }) {
+      const svgRef = useRef(null);
+      const [phase, setPhase] = useState(0);
+
+      useEffect(() => {
+        if (lighting !== "party" ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          return;
+        }
+        const id = setInterval(() => setPhase(p => p + 1), 650);
+        return () => clearInterval(id);
+      }, [lighting]);
+
+      const palette = lighting === "emerald"
+        ? ["#34d399", "#6ee7b7"]
+        : lighting === "snow"
+        ? ["#67e8f9", "#e0f2fe"]
+        : COLORS;
+
+      function clickTree(event) {
+        const svg = svgRef.current;
+        if (!svg) return;
+
+        const point = svg.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return;
+
+        const local = point.matrixTransform(matrix.inverse());
+        const [left, right] = treeBounds(local.y);
+
+        if (local.y >= 90 && local.y <= 420 &&
+            local.x >= left && local.x <= right) {
+          onAdd(local.x, local.y);
+        }
+      }
+
+      return (
+        <div className="tree-wrap">
+          <svg
+            ref={svgRef}
+            viewBox="0 0 400 490"
+            role="group"
+            aria-label={t.tree}
+            onClick={clickTree}
+          >
+            <defs>
+              <linearGradient id="foliage" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stopColor="#0d4f45"/>
+                <stop offset=".5" stopColor="#064e3b"/>
+                <stop offset="1" stopColor="#022c22"/>
+              </linearGradient>
+
+              <radialGradient id="halo">
+                <stop offset="0" stopColor="#22d3ee" stopOpacity=".25"/>
+                <stop offset="1" stopColor="#22d3ee" stopOpacity="0"/>
+              </radialGradient>
+
+              <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+
+              <pattern id="circuit" width="20" height="20"
+                patternUnits="userSpaceOnUse">
+                <path d="M0 10H20M10 0V20"
+                  stroke="#6ee7b7" strokeOpacity=".12"/>
+                <circle cx="10" cy="10" r="1" fill="#67e8f9"/>
+              </pattern>
+            </defs>
+
+            <circle cx="200" cy="255" r="185" fill="url(#halo)"/>
+
+            {[60, 110, 160].map(r => (
+              <ellipse key={r} cx="200" cy="440" rx={r} ry={r / 5}
+                fill="none" stroke="#22d3ee" strokeOpacity=".15"/>
+            ))}
+
+            <path d="M190 370H210V445H190Z" fill="#334155"/>
+            <path d="M170 445H230L245 458H155Z" fill="#475569"/>
+
+            {[
+              "M200 65L120 215L160 205L85 315L135 303L45 425H355L265 303L315 315L240 205L280 215Z",
+              "M200 90L142 220L178 210L115 315L160 300L90 405H310L240 300L285 315L222 210L258 220Z"
+            ].map((d, i) => (
+              <path key={i} d={d}
+                fill={i === 0 ? "#0f766e" : "url(#foliage)"}
+                stroke="#34d399"
+                strokeOpacity={i === 0 ? .55 : .8}
+                strokeWidth="1.5"/>
+            ))}
+
+            <path
+              d="M200 90L142 220L178 210L115 315L160 300L90 405H310L240 300L285 315L222 210L258 220Z"
+              fill="url(#circuit)" opacity=".55"
+            />
+
+            <path
+              d="M150 185Q225 220 250 190M125 285Q210 330 275 280M90 390Q200 440 310 390"
+              fill="none"
+              stroke={lighting === "off" ? "#334155" : "#fbbf24"}
+              strokeWidth="2"
+              strokeDasharray="4 8"
+              opacity=".8"
+            />
+
+            <path
+              d="M200 34L207 53L228 54L211 67L217 87L200 75L183 87L189 67L172 54L193 53Z"
+              fill={lighting === "off" ? "#475569" : "#fbbf24"}
+              filter={lighting === "off" ? undefined : "url(#glow)"}
+            />
+
+            {ornaments.map((o, index) => {
+              const color = lighting === "off"
+                ? "#475569"
+                : palette[(index + phase) % palette.length];
+              const selected = selectedId === o.id;
+
+              return (
+                <g
+                  key={o.id}
+                  className="ornament"
+                  role="button"
+                  tabIndex="0"
+                  aria-label={o.note || t.inspect}
+                  onClick={event => {
+                    event.stopPropagation();
+                    onSelect(o);
+                  }}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onSelect(o);
+                    }
+                  }}
+                >
+                  {selected && (
+                    <circle cx={o.x} cy={o.y} r="18"
+                      fill="none" stroke="#ffffff" strokeDasharray="3 3"/>
+                  )}
+                  <circle cx={o.x} cy={o.y} r="13"
+                    fill="transparent"/>
+                  <circle
+                    cx={o.x} cy={o.y} r="7"
+                    fill={color}
+                    filter={lighting === "off" ? undefined : "url(#glow)"}
+                  />
+                  <circle cx={o.x - 2} cy={o.y - 2} r="2"
+                    fill="#ffffff" opacity=".8"/>
+                </g>
+              );
+            })}
+
+            <g fill="#67e8f9" fontFamily="monospace" fontSize="9"
+              opacity=".75">
+              <text x="15" y="25">TREE_NODE_01</text>
+              <text x="385" y="25" textAnchor="end">
+                {ornaments.length.toString().padStart(3, "0")} NODES
+              </text>
+              <text x="15" y="475">BUS // CAN</text>
+              <text x="385" y="475" textAnchor="end">2027.0</text>
+            </g>
+          </svg>
+
+          {ornaments.some(o => o.note) && (
+            <div className="flex flex-wrap gap-2 p-3 justify-center">
+              {ornaments.filter(o => o.note).slice(-5).map(o => (
+                <button
+                  key={o.id}
+                  className="wish-chip"
+                  onClick={() => onSelect(o)}
+                >
+                  {o.note}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const words = String(text).split(/\s+/);
+      const lines = [];
+      let line = "";
+
+      words.forEach(word => {
+        const next = line ? line + " " + word : word;
+        if (ctx.measureText(next).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = next;
+        }
+      });
+
+      if (line) lines.push(line);
+
+      if (lines.length > maxLines) {
+        lines.length = maxLines;
+        let last = lines[maxLines - 1];
+        while (ctx.measureText(last + "…").width > maxWidth && last.length) {
+          last = last.slice(0, -1);
+        }
+        lines[maxLines - 1] = last + "…";
+      }
+
+      lines.forEach((value, i) => {
+        ctx.fillText(value, x, y + i * lineHeight);
+      });
+    }
+
+    function exportCard({ greeting, ornaments, lighting, lang, t }) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1800;
+      canvas.height = 1200;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas export is unsupported.");
+
+      const bg = ctx.createLinearGradient(0, 0, 1800, 1200);
+      bg.addColorStop(0, "#070b14");
+      bg.addColorStop(.55, "#102139");
+      bg.addColorStop(1, "#031b1a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1800, 1200);
+
+      ctx.strokeStyle = "#164e63";
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = .4;
+
+      for (let x = 0; x < 1800; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 1200);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y < 1200; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(1800, y);
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(45, 45, 1710, 1110);
+
+      const rtl = lang === "ar";
+      const x = rtl ? 1630 : 170;
+      ctx.textAlign = rtl ? "right" : "left";
+      ctx.direction = rtl ? "rtl" : "ltr";
+
+      ctx.fillStyle = "#67e8f9";
+      ctx.font = "28px monospace";
+      ctx.fillText("OSAMA_OS v2027.0", x, 155);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "24px system-ui, sans-serif";
+      ctx.fillText(t.cardLabel, x, 210);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 86px system-ui, sans-serif";
+      ctx.fillText(t.title, x, 340);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 190px monospace";
+      ctx.fillText("2027", x, 540);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "36px system-ui, sans-serif";
+      ctx.fillText(
+        t.greetingTo + ": " + (greeting.to || t.defaultTo), x, 625
+      );
+
+      ctx.fillStyle = "#a5f3fc";
+      ctx.font = "40px system-ui, sans-serif";
+      wrapCanvasText(
+        ctx, greeting.msg || t.wish, x, 705, 770, 58, 4
+      );
+
+      ctx.fillStyle = "#34d399";
+      ctx.font = "30px system-ui, sans-serif";
+      ctx.fillText(
+        t.greetingFrom + ": " + (greeting.from || t.defaultFrom),
+        x, 1030
+      );
+
+      const treeCenter = rtl ? 470 : 1320;
+
+      ctx.save();
+      ctx.translate(treeCenter - 330, 200);
+      ctx.scale(1.65, 1.65);
+
+      const foliage = ctx.createLinearGradient(100, 100, 300, 450);
+      foliage.addColorStop(0, "#34d399");
+      foliage.addColorStop(.5, "#065f46");
+      foliage.addColorStop(1, "#022c22");
+
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(190, 365, 20, 85);
+
+      ctx.beginPath();
+      ctx.moveTo(200, 65);
+      ctx.lineTo(120, 215);
+      ctx.lineTo(160, 205);
+      ctx.lineTo(85, 315);
+      ctx.lineTo(135, 303);
+      ctx.lineTo(45, 425);
+      ctx.lineTo(355, 425);
+      ctx.lineTo(265, 303);
+      ctx.lineTo(315, 315);
+      ctx.lineTo(240, 205);
+      ctx.lineTo(280, 215);
+      ctx.closePath();
+      ctx.fillStyle = foliage;
+      ctx.fill();
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = lighting === "off" ? "#475569" : "#fbbf24";
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const r = i % 2 ? 11 : 27;
+        const px = 200 + Math.cos(a) * r;
+        const py = 60 + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ornaments.forEach((o, index) => {
+        const color = lighting === "off"
+          ? "#475569"
+          : lighting === "emerald"
+          ? "#34d399"
+          : lighting === "snow"
+          ? "#67e8f9"
+          : COLORS[index % COLORS.length];
+
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = lighting === "off" ? 0 : 16;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      const notes = ornaments.filter(o => o.note).slice(-2);
+      if (notes.length) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "23px system-ui, sans-serif";
+        notes.forEach((o, i) => {
+          wrapCanvasText(ctx, "✦ " + o.note, treeCenter, 1000 + i * 55,
+            500, 30, 1);
+        });
+      }
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "20px monospace";
+      ctx.fillText("OSAMA_OS // 2027", 900, 1120);
+
+      const filename = "OSAMA_OS_2027_Greeting.png";
+
+      function download(blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      if (canvas.toBlob) {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob(blob => {
+            if (!blob) {
+              reject(new Error("PNG encoding failed."));
+              return;
+            }
+            try {
+              download(blob);
+              resolve();
+            } catch (error) {
+              reject(error);
+            }
+          }, "image/png");
+        });
+      }
+
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = filename;
+      a.click();
+      return Promise.resolve();
+    }
+
+    function App() {
+      const [lang, setLang] = useStoredState("lang", "en");
+      const [muted, setMuted] = useStoredState("muted", true);
+      const [lighting, setLighting] = useStoredState("lighting", "party");
+      const [performance, setPerformance] = useStoredState("performance", "high");
+      const [ornaments, setOrnaments] = useStoredState(
+        "ornaments", INITIAL_ORNAMENTS
+      );
+
+      const [greeting, setGreeting] = useState(readGreeting);
+      const [now, setNow] = useState(Date.now());
+      const [launched, setLaunched] = useState(false);
+      const [modal, setModal] = useState(null);
+      const [selected, setSelected] = useState(null);
+      const [note, setNote] = useState("");
+      const [draft, setDraft] = useState(greeting);
+      const [shareURL, setShareURL] = useState("");
+      const [toast, setToast] = useState("");
+      const [exporting, setExporting] = useState(false);
+
+      const engineRef = useRef(null);
+      const launchedRef = useRef(false);
+      const toastTimer = useRef(null);
+      const modalRef = useRef(null);
+      const lastFocus = useRef(null);
+      const idCounter = useRef(Date.now());
+
+      const t = I18N[lang] || I18N.en;
+      const clock = countdown(now);
+
+      const notify = useCallback(message => {
+        setToast(message);
+        clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(""), 3200);
+      }, []);
+
+      const play = useAudio(muted, notify, t.audioFail);
+
+      useEffect(() => {
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        document.title = "OSAMA_OS v2027.0";
+      }, [lang]);
+
+      useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 250);
+        return () => clearInterval(timer);
+      }, []);
+
+      useEffect(() => {
+        return () => clearTimeout(toastTimer.current);
+      }, []);
+
+      function launch() {
+        engineRef.current?.launch();
+        play("launch");
+        setLaunched(true);
+      }
+
+      useEffect(() => {
+        if (clock.complete && !launchedRef.current) {
+          launchedRef.current = true;
+          setLaunched(true);
+          engineRef.current?.launch();
+          /* No autoplay: the automatic launch remains visual only. */
+        }
+      }, [clock.complete]);
+
+      function openModal(type) {
+        lastFocus.current = document.activeElement;
+        setModal(type);
+      }
+
+      function closeModal() {
+        setModal(null);
+        setSelected(null);
+        setNote("");
+        setTimeout(() => lastFocus.current?.focus(), 0);
+      }
+
+      useEffect(() => {
+        if (!modal) return;
+        const node = modalRef.current;
+        if (!node) return;
+
+        const focusable = () => Array.from(
+          node.querySelectorAll(
+            "button:not([disabled]), input, textarea, select, [tabindex='0']"
+          )
+        );
+
+        const first = focusable()[0];
+        first?.focus();
+
+        function handleKey(event) {
+          if (event.key === "Escape") {
+            closeModal();
+          }
+
+          if (event.key === "Tab") {
+            const items = focusable();
+            if (!items.length) return;
+            const first = items[0];
+            const last = items[items.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault();
+              last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              first.focus();
+            }
+          }
+        }
+
+        document.addEventListener("keydown", handleKey);
+        return () => document.removeEventListener("keydown", handleKey);
+      }, [modal]);
+
+      function selectOrnament(ornament) {
+        setSelected(ornament);
+        setNote(ornament.note || "");
+        openModal("inspect");
+        play();
+      }
+
+      function addOrnament(x, y) {
+        if (ornaments.length >= 100) {
+          notify("Maximum: 100 ornaments");
+          return;
+        }
+
+        const ornament = {
+          id: ++idCounter.current,
+          x, y,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          note: ""
+        };
+
+        setOrnaments(previous => [...previous, ornament]);
+        setSelected(ornament);
+        setNote("");
+        openModal("add");
+        play();
+      }
+
+      function saveNote() {
+        if (!selected) return;
+
+        setOrnaments(previous => previous.map(o =>
+          o.id === selected.id
+            ? { ...o, note: note.trim().slice(0, 160) }
+            : o
+        ));
+
+        closeModal();
+        play();
+      }
+
+      function removeOrnament() {
+        if (!selected) return;
+        setOrnaments(previous => previous.filter(o => o.id !== selected.id));
+        closeModal();
+        play();
+      }
+
+      function resetOrnaments() {
+        setOrnaments(INITIAL_ORNAMENTS.map(o => ({ ...o })));
+        notify(t.resetDone);
+        play();
+      }
+
+      function openPersonalize() {
+        setDraft(greeting);
+        setShareURL("");
+        openModal("personalize");
+      }
+
+      function makeLink() {
+        const url = new URL(location.href);
+        ["to", "from", "msg"].forEach(key => {
+          if (draft[key].trim()) {
+            url.searchParams.set(key, draft[key].trim());
+          } else {
+            url.searchParams.delete(key);
+          }
+        });
+        url.hash = "";
+        return url.toString();
+      }
+
+      async function copyLink() {
+        const url = makeLink();
+        setShareURL(url);
+
+        try {
+          if (!navigator.clipboard || !window.isSecureContext) {
+            throw new Error("Clipboard API unavailable");
+          }
+          await navigator.clipboard.writeText(url);
+          notify(t.copied);
+          play();
+        } catch (_) {
+          notify(t.copyFail);
+        }
+      }
+
+      function applyGreeting() {
+        const next = {
+          to: draft.to.trim(),
+          from: draft.from.trim(),
+          msg: draft.msg.trim()
+        };
+
+        setGreeting(next);
+
+        try {
+          const url = new URL(location.href);
+          ["to", "from", "msg"].forEach(key => {
+            if (next[key]) url.searchParams.set(key, next[key]);
+            else url.searchParams.delete(key);
+          });
+          history.replaceState(null, "", url);
+        } catch (_) {
+          /* Preview still works in restricted embedding environments. */
+        }
+
+        closeModal();
+        play();
+      }
+
+      async function handleExport() {
+        setExporting(true);
+        try {
+          await exportCard({ greeting, ornaments, lighting, lang, t });
+          notify(t.exported);
+          play();
+        } catch (error) {
+          window.OSDiagnostics.report(error.message);
+        } finally {
+          setExporting(false);
+        }
+      }
+
+      function cyclePerformance() {
+        setPerformance(current => {
+          if (current === "high") return "low";
+          if (current === "low") return "pause";
+          return "high";
+        });
+      }
+
+      const performanceLabel = {
+        high: t.high, low: t.low, pause: t.pause
+      }[performance];
+
+      return (
+        <main className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
+          <ParticleEngine mode={performance} engineRef={engineRef}/>
+
+          <header className="glass p-4 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="grid place-items-center w-12 h-12 rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-cyan-300">
+                  <Icon name="cpu" size={26}/>
+                </div>
+
+                <div>
+                  <div className="mono text-lg md:text-xl font-bold text-cyan-200"
+                    dir="ltr">
+                    OSAMA_OS v2027.0
+                  </div>
+                  <div className="eyebrow">{t.launchStatus}</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-emerald-300 text-xs mono">
+                <span className="status-dot"/>
+                {t.online}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="btn"
+                  aria-label={lang === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
+                  onClick={() => setLang(lang === "en" ? "ar" : "en")}
+                >
+                  <Icon name="languages"/>
+                  {lang === "en" ? "AR / عربي" : "EN / English"}
+                </button>
+
+                <button
+                  className="btn"
+                  aria-label={muted ? t.unmute : t.mute}
+                  aria-pressed={!muted}
+                  onClick={() => {
+                    setMuted(!muted);
+                    if (muted) {
+                      /* Explicit user action unlocks the audio context. */
+                      const AudioContext =
+                        window.AudioContext || window.webkitAudioContext;
+                      if (!AudioContext) notify(t.audioFail);
+                    }
+                  }}
+                >
+                  <Icon name={muted ? "volume-x" : "volume-2"}/>
+                  {muted ? t.unmute : t.mute}
+                </button>
+
+                <button
+                  className="btn"
+                  aria-label={t.particles + ": " + performanceLabel}
+                  onClick={cyclePerformance}
+                >
+                  <Icon name={performance === "pause" ? "pause" : "activity"}/>
+                  {performanceLabel}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <div className="main-grid">
+            <section className="flex flex-col gap-5">
+              <div className="glass p-5 md:p-8">
+                <div className="eyebrow mono text-cyan-400">
+                  {clock.complete ? t.yearReady : t.launchStatus}
+                </div>
+
+                <h1 className="mt-3 mb-2 text-4xl md:text-6xl font-black tracking-tight">
+                  {t.title}
+                  <span className="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-emerald-300 to-amber-300 mono">
+                    2027
+                  </span>
+                </h1>
+
+                <p className="text-slate-400 max-w-xl">
+                  {t.subtitle}
+                </p>
+
+                <div className="mt-7 border-t border-slate-700/50 pt-5">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <h2 className="eyebrow mono">{t.countdown}</h2>
+                    <Icon name="timer" size={20}/>
+                  </div>
+
+                  <div className="count-grid" dir="ltr">
+                    {[
+                      [clock.days, t.days],
+                      [clock.hours, t.hours],
+                      [clock.minutes, t.minutes],
+                      [clock.seconds, t.seconds]
+                    ].map(([value, label], index) => (
+                      <div key={index}
+                        className="rounded-xl border border-slate-700/60 bg-slate-950/60 p-2 md:p-4 text-center">
+                        <span className="digit mono">
+                          {String(value).padStart(2, "0")}
+                        </span>
+                        <span className="eyebrow">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 mt-5">
+                    <button className="btn primary" onClick={launch}>
+                      <Icon name="rocket"/>
+                      {t.simulate}
+                    </button>
+
+                    <button className="btn" onClick={openPersonalize}>
+                      <Icon name="settings-2"/>
+                      {t.personalize}
+                    </button>
+                  </div>
+
+                  {launched && (
+                    <p className="text-emerald-300 mono text-sm mt-4"
+                      role="status">
+                      <Icon name="check-circle-2"/>
+                      {" "}{t.launched}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="glass p-5 md:p-7">
+                <div className="eyebrow mono text-amber-300">
+                  {t.greetingTo}
+                </div>
+
+                <h2 className="text-2xl md:text-3xl font-bold mt-2 rtl-safe">
+                  {greeting.to || t.defaultTo}
+                </h2>
+
+                <p className="text-slate-300 text-lg leading-relaxed mt-4 rtl-safe">
+                  {greeting.msg || t.wish}
+                </p>
+
+                <div className="mt-5 text-cyan-300 rtl-safe">
+                  {t.greetingFrom}: {greeting.from || t.defaultFrom}
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {t.wishes.map(wish => (
+                    <span className="wish-chip" key={wish}>{wish}</span>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="flex flex-col gap-5">
+              <div className="glass p-4 md:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="eyebrow mono text-emerald-300">
+                    {t.tree}
+                  </h2>
+                  <Icon name="tree-pine" size={24}/>
+                </div>
+
+                <p className="text-sm text-slate-400 my-3">
+                  {t.treeHint}
+                </p>
+
+                <Tree
+                  ornaments={ornaments}
+                  lighting={lighting}
+                  selectedId={selected?.id}
+                  onSelect={selectOrnament}
+                  onAdd={addOrnament}
+                  t={t}
+                />
+
+                <div className="flex flex-wrap items-center gap-3 mt-4">
+                  <label className="text-sm text-slate-400" htmlFor="lighting">
+                    {t.lights}
+                  </label>
+
+                  <select
+                    id="lighting"
+                    className="input"
+                    style={{width: "auto", flex: 1}}
+                    value={lighting}
+                    onChange={event => {
+                      setLighting(event.target.value);
+                      play();
+                    }}
+                  >
+                    <option value="snow">{t.snow}</option>
+                    <option value="emerald">{t.emerald}</option>
+                    <option value="party">{t.party}</option>
+                    <option value="off">{t.off}</option>
+                  </select>
+
+                  <button className="btn" onClick={resetOrnaments}>
+                    <Icon name="rotate-ccw"/>
+                    {t.reset}
+                  </button>
+                </div>
+              </div>
+
+              <div className="glass p-5">
+                <h2 className="eyebrow mono mb-4">{t.telemetry}</h2>
+
+                {[
+                  [t.ornamentCount, ornaments.length],
+                  [t.engine, performanceLabel],
+                  [t.clock, new Date(now).toLocaleTimeString(
+                    lang === "ar" ? "ar" : "en"
+                  )]
+                ].map(([label, value]) => (
+                  <div key={label}
+                    className="flex items-center justify-between py-3 border-b border-slate-700/40">
+                    <span className="text-slate-400 text-sm">{label}</span>
+                    <span className="mono text-cyan-300 tabular-nums">{value}</span>
+                  </div>
+                ))}
+
+                <button
+                  className="btn primary w-full mt-5"
+                  disabled={exporting}
+                  onClick={handleExport}
+                >
+                  <Icon name="download"/>
+                  {exporting ? "…" : t.export}
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <footer className="flex flex-wrap justify-between gap-3 py-6 text-slate-500 text-xs mono">
+            <span>OSAMA_OS // 2027</span>
+            <span>{t.footer}</span>
+          </footer>
+
+          {modal && (
+            <div
+              className="modal-backdrop"
+              onMouseDown={event => {
+                if (event.target === event.currentTarget) closeModal();
+              }}
+            >
+              <section
+                ref={modalRef}
+                className="glass modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-title"
+              >
+                <div className="flex items-center justify-between gap-3 mb-5">
+                  <h2 id="modal-title" className="text-xl font-bold">
+                    {modal === "personalize"
+                      ? t.personalize
+                      : modal === "add" ? t.add : t.inspect}
+                  </h2>
+
+                  <button className="btn" aria-label={t.close} onClick={closeModal}>
+                    <Icon name="x"/>
+                  </button>
+                </div>
+
+                {modal === "personalize" ? (
+                  <div className="flex flex-col gap-4">
+                    <label className="text-sm">
+                      {t.recipient}
+                      <input
+                        className="input mt-2"
+                        maxLength="80"
+                        value={draft.to}
+                        placeholder={t.defaultTo}
+                        onChange={e => setDraft({...draft, to: e.target.value})}
+                      />
+                    </label>
+
+                    <label className="text-sm">
+                      {t.sender}
+                      <input
+                        className="input mt-2"
+                        maxLength="80"
+                        value={draft.from}
+                        placeholder={t.defaultFrom}
+                        onChange={e => setDraft({...draft, from: e.target.value})}
+                      />
+                    </label>
+
+                    <label className="text-sm">
+                      {t.message}
+                      <textarea
+                        className="input mt-2"
+                        rows="4"
+                        maxLength="500"
+                        value={draft.msg}
+                        placeholder={t.wish}
+                        onChange={e => setDraft({...draft, msg: e.target.value})}
+                      />
+                    </label>
+
+                    <div className="rounded-xl border border-cyan-400/20 bg-slate-950/60 p-4">
+                      <div className="eyebrow mono mb-3">{t.preview}</div>
+                      <strong className="text-xl text-cyan-200 rtl-safe">
+                        {t.greetingTo}: {draft.to || t.defaultTo}
+                      </strong>
+                      <p className="my-3 text-slate-300 rtl-safe">
+                        {draft.msg || t.wish}
+                      </p>
+                      <span className="text-emerald-300 rtl-safe">
+                        {t.greetingFrom}: {draft.from || t.defaultFrom}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button className="btn primary" onClick={copyLink}>
+                        <Icon name="copy"/>
+                        {t.copy}
+                      </button>
+
+                      <button className="btn" onClick={applyGreeting}>
+                        <Icon name="check"/>
+                        {t.save}
+                      </button>
+                    </div>
+
+                    {shareURL && (
+                      <textarea
+                        className="input mono text-xs"
+                        dir="ltr"
+                        readOnly
+                        rows="3"
+                        value={shareURL}
+                        onFocus={event => event.target.select()}
+                        aria-label={t.copy}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {selected && (
+                      <div className="flex items-center gap-3 text-cyan-200 mono">
+                        <span
+                          style={{
+                            width: 16,
+                            height: 16,
+                            borderRadius: "50%",
+                            background: selected.color,
+                            boxShadow: "0 0 14px " + selected.color
+                          }}
+                        />
+                        NODE #{selected.id}
+                      </div>
+                    )}
+
+                    <label className="text-sm">
+                      {t.note}
+                      <textarea
+                        className="input mt-2"
+                        rows="4"
+                        maxLength="160"
+                        placeholder={t.addHint}
+                        value={note}
+                        onChange={event => setNote(event.target.value)}
+                      />
+                    </label>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button className="btn primary" onClick={saveNote}>
+                        <Icon name="check"/>
+                        {t.save}
+                      </button>
+
+                      <button
+                        className="btn"
+                        style={{color: "#fda4af"}}
+                        onClick={removeOrnament}
+                      >
+                        <Icon name="trash-2"/>
+                        {t.remove}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {toast && (
+            <div className="toast" role="status" aria-live="polite">
+              {toast}
+            </div>
+          )}
+        </main>
+      );
+    }
+
+    function boot() {
+      if (!window.React || !window.ReactDOM) {
+        throw new Error("React CDN dependencies failed to load.");
+      }
+
+      const rootNode = document.getElementById("root");
+      const root = ReactDOM.createRoot(rootNode);
+
+      root.render(
+        <ErrorBoundary>
+          <App/>
+        </ErrorBoundary>
+      );
+
+      if (window.OSDiagnostics.errors.length) {
+        window.OSDiagnostics.report(
+          window.OSDiagnostics.errors[
+            window.OSDiagnostics.errors.length - 1
+          ]
+        );
+      }
+    }
+
+    try {
+      boot();
+    } catch (error) {
+      window.OSDiagnostics.report(error.message);
+    }
+  </script>
+
+  <script>
+    /* If Babel itself cannot load, replace the boot screen rather than
+       leaving an indefinite loader. */
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!window.Babel) {
+          window.OSDiagnostics.report(
+            'Babel failed to load. Check your CDN connection or Content Security Policy.'
+          );
+        }
+        if (!window.React || !window.ReactDOM) {
+          window.OSDiagnostics.report(
+            'React failed to load. Check your internet connection.'
+          );
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
